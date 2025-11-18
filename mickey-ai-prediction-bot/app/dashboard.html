@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mickey Smart AI — Dual Tabs (Parity & M-Digit)</title>
+<link rel="icon" href="favicon.png">
+<style>
+:root{
+  /* Christmas palette – matches login page vibe */
+  --bg-1:#1a0306;
+  --bg-2:#3b0614;
+  --card:#240711;
+  --card-2:#300919;
+  --text:#fff7f5;
+  --muted:#ffd7c7;
+  --accent:#4ade80;   /* Christmas green */
+  --good:#22c55e;
+  --bad:#fb7185;
+  --border:#5b1223;
+}
+
+/* ===== Base layout ===== */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  color:var(--text);
+  font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+
+  /* Christmas gradient + glow similar to login page */
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,255,255,0.18), transparent 55%),
+    radial-gradient(circle at 85% 80%, rgba(255,255,255,0.14), transparent 55%),
+    radial-gradient(circle at 80% 10%, rgba(248,113,113,0.4), transparent 60%),
+    linear-gradient(135deg, var(--bg-1), var(--bg-2));
+  position:relative;
+
+  /* allow page to scroll vertically */
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+
+.app{
+  display:grid;
+  grid-template-columns:300px 1fr;
+  min-height:100vh;
+}
+
+/* ===== Sidebar ===== */
+.sidebar{
+  background:linear-gradient(180deg, rgba(18,4,12,0.96), rgba(27,4,16,0.98));
+  border-right:1px solid var(--border);
+  padding:20px;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow:auto;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:18px;
+}
+.brand .dot{
+  width:10px;height:10px;
+  border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 18px var(--accent);
+}
+.brand h1{
+  font-size:16px;
+  margin:0;
+  font-weight:700;
+  letter-spacing:.3px;
+}
+
+.nav{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-top:12px;
+}
+.nav button{
+  text-align:left;
+  padding:12px 14px;
+  border-radius:10px;
+  background:rgba(24,6,15,0.9);
+  border:1px solid rgba(250,250,250,0.05);
+  color:var(--text);
+  cursor:pointer;
+  font-weight:600;
+}
+.nav button.active{
+  outline:2px solid var(--accent);
+  background:linear-gradient(180deg, rgba(36,7,17,0.95), rgba(45,9,22,0.95));
+}
+
+/* ===== Main panels & cards ===== */
+main{padding:24px}
+.panel{display:none}
+.panel.active{display:block;animation:fade .18s ease-in}
+@keyframes fade{
+  from{opacity:0;transform:translateY(4px)}
+  to{opacity:1;transform:none}
+}
+
+.card{
+  background:linear-gradient(180deg,var(--card),var(--card-2));
+  border:1px solid rgba(250,250,250,0.08);
+  border-radius:18px;
+  padding:16px;
+  margin-bottom:18px;
+  box-shadow:0 22px 45px rgba(0,0,0,0.55);
+}
+
+.row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.row>*{flex:1 1 230px}
+
+label{
+  display:block;
+  margin-bottom:6px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+select,input,button{
+  width:100%;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:#18040d;
+  color:var(--text);
+}
+
+/* ===== Buttons (Christmas style) ===== */
+.btn{
+  background:#1f0a12;
+  border:1px solid var(--border);
+  cursor:pointer;
+  font-weight:700;
+}
+.btn.primary{
+  background:linear-gradient(90deg,#16a34a,#4ade80);
+  border:none;
+}
+.btn.good{
+  background:linear-gradient(90deg,#16a34a,#4ade80);
+  border:none;
+}
+.btn.bad{
+  background:linear-gradient(90deg,#dc2626,#fb7185);
+  border:none;
+}
+
+/* Pills & KPI cards */
+.pill{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid rgba(250,250,250,0.12);
+  background:rgba(24,6,15,0.95);
+  color:var(--muted);
+  font-size:12px;
+}
+
+.kpi{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(160px,1fr));
+  gap:12px;
+}
+.kpi .item{
+  background:#1c0710;
+  border:1px solid rgba(250,250,250,0.08);
+  border-radius:12px;
+  padding:12px;
+}
+
+.grid10{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(70px,1fr));
+  gap:10px;
+  margin-top:8px;
+}
+.digit{
+  padding:14px 10px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  text-align:center;
+  background:#1a0711;
+  cursor:pointer;
+}
+.digit.active{
+  outline:2px solid var(--accent);
+}
+
+.history{
+  display:grid;
+  gap:10px;
+  max-height:60vh;
+  overflow:auto;
+}
+.log{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  padding:12px;
+  background:#1b0711;
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+.status.win{color:var(--good);font-weight:800}
+.status.lose{color:var(--bad);font-weight:800}
+.muted{color:var(--muted)}
+.right{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  justify-content:flex-end;
+}
+.small{font-size:11px}
+
+/* ==== MICKEY X WIDGET – colours adjusted to match Christmas theme ==== */
+.mx-panel{
+  margin-top:24px;
+  padding:20px;
+  border-radius:18px;
+  background:
+    radial-gradient(circle at 0 0,rgba(248,113,113,0.25),transparent),
+    radial-gradient(circle at 100% 100%,rgba(74,222,128,0.25),transparent),
+    var(--card-2);
+  border:1px solid rgba(250,250,250,0.12);
+  box-shadow:0 24px 48px rgba(0,0,0,0.55);
+}
+.mx-panel-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:16px;
+}
+.mx-panel-group{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.mx-panel-group-right{margin-left:auto}
+
+.mx-mini-card{
+  padding:10px 14px;
+  border-radius:10px;
+  background:#1e0710;
+  border:1px solid rgba(250,250,250,0.08);
+}
+.mx-mini-label{
+  font-size:11px;
+  color:var(--muted);
+  margin-bottom:4px;
+}
+.mx-mini-value{
+  font-size:15px;
+  font-weight:600;
+}
+
+.mx-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  border-radius:999px;
+  padding:6px 14px;
+  border:1px solid rgba(250,250,250,0.12);
+  background:
+    radial-gradient(circle at 0 0,#22c55e,transparent),
+    radial-gradient(circle at 100% 100%,#a3e635,transparent);
+  color:#fff;
+  font-size:12px;
+  cursor:pointer;
+}
+.mx-toggle.active{
+  box-shadow:0 0 16px rgba(132,204,22,0.9);
+}
+.mx-toggle-dot{
+  width:10px;height:10px;
+  border-radius:999px;
+  background:#bbf7d0;
+  box-shadow:0 0 8px rgba(190,242,100,0.9);
+}
+
+.mx-panel-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  margin-bottom:16px;
+}
+.mx-panel-row-2col>.mx-card{flex:1 1 260px}
+
+.mx-stat-card{
+  flex:1 1 140px;
+  padding:12px 14px;
+  border-radius:12px;
+  background:#1e0710;
+  border:1px solid rgba(250,250,250,0.08);
+}
+.mx-stat-label{
+  font-size:11px;
+  color:var(--muted);
+  margin-bottom:4px;
+}
+.mx-stat-value{
+  font-size:16px;
+  font-weight:600;
+}
+.mx-stat-value-negative{
+  color:var(--bad);
+}
+
+/* Generic cards for widget */
+.mx-card{
+  padding:16px 16px 14px;
+  border-radius:16px;
+  background:#1f0710;
+  border:1px solid rgba(250,250,250,0.09);
+}
+.mx-card-title{
+  font-size:13px;
+  font-weight:600;
+  margin-bottom:12px;
+}
+.mx-card-subtitle{
+  font-size:12px;
+  font-weight:600;
+  margin-top:10px;
+  margin-bottom:4px;
+}
+.mx-card-body{
+  font-size:12px;
+  color:var(--muted);
+  margin:0;
+}
+
+/* Bars */
+.mx-bar-block{margin-bottom:12px}
+.mx-bar-header{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  margin-bottom:6px;
+}
+.mx-bar-track{
+  position:relative;
+  height:6px;
+  border-radius:999px;
+  background:rgba(250,250,250,0.08);
+  overflow:hidden;
+}
+.mx-bar-fill{
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:0%;
+  border-radius:inherit;
+  transition:width .25s ease-out;
+}
+.mx-bar-fill-above{
+  background:linear-gradient(90deg,#22c55e,#4ade80);
+}
+.mx-bar-fill-below{
+  background:linear-gradient(90deg,#fb7185,#f97316);
+}
+.mx-bar-subtext{
+  margin-top:4px;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* Prediction card */
+.mx-card-prediction{
+  background:
+    radial-gradient(circle at 0 0,rgba(248,113,113,0.28),transparent),
+    radial-gradient(circle at 120% 100%,rgba(74,222,128,0.35),transparent),
+    var(--card);
+}
+.mx-pred-main{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:4px;
+}
+.mx-pred-label{
+  font-size:12px;
+  color:var(--muted);
+}
+.mx-pred-value{
+  font-size:18px;
+  font-weight:700;
+}
+.mx-pred-value-under{color:var(--good)}
+.mx-pred-value-over{color:var(--bad)}
+
+/* Rules box */
+.mx-rules-box{
+  margin-top:10px;
+  padding:8px 10px;
+  border-radius:10px;
+  background:rgba(12,3,8,0.9);
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* Summary card */
+.mx-card-summary{
+  margin-top:10px;
+  margin-bottom:16px;
+  border:1px solid rgba(248,250,252,0.16);
+  background:linear-gradient(135deg,rgba(248,113,113,0.18),rgba(248,250,252,0.04));
+}
+.mx-card-summary-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  margin-bottom:10px;
+}
+.mx-summary-label{
+  font-size:11px;
+  color:var(--muted);
+}
+.mx-summary-main{
+  font-size:18px;
+  font-weight:700;
+  color:#fecaca;
+}
+.mx-summary-confidence{text-align:right}
+.mx-analysis-row{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  font-size:12px;
+}
+.mx-analysis-badge{
+  padding:3px 8px;
+  border-radius:999px;
+  background:rgba(16,185,129,0.35);
+  font-size:11px;
+}
+
+/* Digits grid */
+.mx-digit-row{
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:8px;
+  margin-top:8px;
+}
+.mx-digit-box{
+  border-radius:12px;
+  padding:8px 4px 6px;
+  text-align:center;
+  background:rgba(24,6,15,0.95);
+  border:1px solid rgba(248,250,252,0.18);
+}
+.mx-digit-main{
+  font-size:14px;
+  font-weight:600;
+  margin-bottom:2px;
+}
+.mx-digit-percent{
+  font-size:11px;
+  color:var(--muted);
+}
+.mx-digit-box-active{
+  box-shadow:0 0 12px rgba(74,222,128,0.9);
+  border-color:rgba(74,222,128,1);
+}
+.mx-digit-box-strong{
+  background:rgba(22,163,74,0.25);
+  border-color:rgba(74,222,128,0.9);
+}
+
+/* NEW: Christmas win / loss glow for live count stream */
+.mx-digit-box-win{
+  box-shadow:0 0 16px rgba(74,222,128,0.95);
+  border-color:rgba(74,222,128,1);
+  background:linear-gradient(145deg,rgba(21,128,61,0.9),rgba(74,222,128,0.35));
+}
+.mx-digit-box-lose{
+  box-shadow:0 0 16px rgba(248,113,113,0.95);
+  border-color:rgba(248,113,113,1);
+  background:linear-gradient(145deg,rgba(127,29,29,0.9),rgba(248,113,113,0.3));
+}
+
+.mx-card-footer{
+  margin-top:8px;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* ===== Floating Christmas ornaments (match login) ===== */
+.xmas-ornament{
+  position:fixed;
+  z-index:0;
+  opacity:0.9;
+  pointer-events:none;
+  filter:drop-shadow(0 0 8px rgba(0,0,0,0.55));
+}
+.xmas-gift,
+.xmas-star,
+.xmas-confetti{
+  width:32px;
+  height:32px;
+  border-radius:10px;
+  animation:floatY 10s linear infinite;
+}
+.xmas-gift{
+  left:5%;
+  bottom:10%;
+  background:linear-gradient(135deg,#f97316,#fb7185);
+  border-radius:8px;
+  box-shadow:0 0 12px rgba(248,113,113,0.9);
+}
+.xmas-star{
+  right:6%;
+  bottom:18%;
+  background:radial-gradient(circle at 30% 20%,#facc15,#f97316);
+  clip-path:polygon(
+    50% 0%,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+  animation-duration:12s;
+}
+.xmas-confetti{
+  right:8%;
+  top:22%;
+  width:18px;
+  height:36px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#22c55e,#4ade80);
+  animation-duration:14s;
+}
+@keyframes floatY{
+  0%{transform:translateY(0px)}
+  50%{transform:translateY(-12px)}
+  100%{transform:translateY(0px)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="dot"></span><h1>Mickey Smart AI</h1></div>
+    <small>Panels</small>
+    <div class="nav">
+      <button id="nav-parity" class="active">Parity / Over-Under</button>
+      <button id="nav-millix">Mickey X Strategy</button>
+      <button id="nav-mdigit">M Digit Trading</button>
+      <button id="nav-lastpred">Last Digit Prediction</button>
+      <button id="nav-history">Trade History</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:0 0 8px">API Connection</h3>
+      <label>API Token</label>
+      <input id="inp-token" placeholder="Paste your token" type="password" />
+      <div class="row">
+        <button class="btn primary" id="btn-connect">Connect</button>
+        <button class="btn" id="btn-disconnect">Disconnect</button>
+      </div>
+      <div style="margin-top:10px;display:grid;gap:6px">
+        <div class="pill" id="pill-conn">Disconnected</div>
+        <div class="pill">Endpoint: <span id="kpi-endpoint">ws.derivws.com</span></div>
+        <div class="pill">Balance: <span id="kpi-balance">-</span> <span id="kpi-currency"></span></div>
+        <div class="pill">Session P/L: <span id="kpi-pl">0.00</span></div>
+        <div class="pill">Win rate: <span id="kpi-winrate">0%</span> (<span id="kpi-wins">0</span>W / <span id="kpi-losses">0</span>L)</div>
+        <div class="pill muted" id="pill-msg" style="display:none"></div>
+        <div class="small muted">WS: <span id="dbg-ws">idle</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- PARITY / OVER-UNDER -->
+    <section id="panel-parity" class="panel active">
+      <div class="card">
+        <h2 style="margin:0 0 4px">Parity / Over-Under — Trade (~1.90× Payout)</h2>
+        <small class="muted">EVEN/ODD and OVER/UNDER(5) usually pay ~1.90× ⇒ about +$0.90 profit on $1 stake.</small>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Select Index</label>
+            <select id="par-index">
+              <option value="R_10">R 10</option>
+              <option value="R_25">R 25</option>
+              <option value="R_50">R 50</option>
+              <option value="R_75">R 75</option>
+              <option value="R_100" selected>R 100</option>
+            </select>
+          </div>
+          <div>
+            <label>Trade Type</label>
+            <select id="par-type">
+              <option value="AUTO" selected>AUTO SIGNAL (≥70%)</option>
+              <option value="EVEN">EVEN</option>
+              <option value="ODD">ODD</option>
+              <option value="OVER">OVER 5</option>
+              <option value="UNDER">UNDER 5</option>
+            </select>
+          </div>
+          <div>
+            <label>Duration (ticks)</label>
+            <select id="par-duration">
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+            </select>
+          </div>
+          <div>
+            <label>Stake (USD)</label>
+            <input id="par-stake" type="number" value="1" min="0.35" step="0.01"/>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label>Digits View (read-only)</label>
+            <div class="grid10" id="par-digits"></div>
+          </div>
+          <div>
+            <label>Smart Auto</label>
+            <div>
+              <input id="par-auto" type="checkbox"/>
+              <span class="muted">Fires when selected rule meets threshold</span>
+            </div>
+            <div style="margin-top:8px"><span class="pill">Signal: <span id="par-signal">—</span></span></div>
+            <div style="margin-top:12px" class="right">
+              <button class="btn good" id="par-place">Place Manual Trade</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpi">
+          <div class="item"><label>Current Price</label><div id="kpi-price">-</div></div>
+          <div class="item"><label>Total Ticks</label><div id="kpi-ticks">0</div></div>
+          <div class="item"><label>Current Streak</label><div id="kpi-streak">0</div></div>
+          <div class="item"><label>Last Digit</label><div id="kpi-last">-</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MICKEY X STRATEGY PANEL -->
+    <section id="panel-millix" class="panel">
+      <div class="card">
+        <h2 style="margin:0 0 4px">Mickey X Strategy — Over/Under AI</h2>
+        <small class="muted">Uses digit distribution + intelligent barrier to suggest OVER / UNDER trades.</small>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Select Index</label>
+            <select id="mx-index">
+              <option value="R_10">R 10</option>
+              <option value="R_25">R 25</option>
+              <option value="R_50">R 50</option>
+              <option value="R_75">R 75</option>
+              <option value="R_100" selected>R 100</option>
+            </select>
+          </div>
+          <div>
+            <label>Duration (ticks)</label>
+            <select id="mx-duration">
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+            </select>
+          </div>
+          <div>
+            <label>Stake (USD)</label>
+            <input id="mx-stake" type="number" value="1" min="0.35" step="0.01"/>
+          </div>
+          <div>
+            <label>Mickey X Controls</label>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn good" id="mx-place">Place Mickey X Trade</button>
+              <label style="font-size:12px;display:flex;align-items:center;gap:6px">
+                <input type="checkbox" id="mx-auto-toggle" style="width:auto;height:auto" />
+                Auto Trade (≥85% confidence)
+              </label>
+              <small class="muted" id="mx-last-signal-label">Waiting for signal…</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Widget -->
+      <section class="mx-panel">
+        <div class="mx-panel-header">
+          <div class="mx-panel-group">
+            <div class="mx-mini-card">
+              <div class="mx-mini-label">Analysis Tick Count</div>
+              <div class="mx-mini-value" id="mx-analysis-count">20</div>
+            </div>
+            <div class="mx-mini-card">
+              <div class="mx-mini-label">Digit Threshold</div>
+              <div class="mx-mini-value" id="mx-threshold-display">5</div>
+            </div>
+          </div>
+
+          <div class="mx-panel-group mx-panel-group-right">
+            <button class="mx-toggle" id="mx-intelligent-barrier-toggle">
+              <span class="mx-toggle-dot"></span>
+              Enable Intelligent Barrier
+            </button>
+          </div>
+        </div>
+
+        <div class="mx-panel-row">
+          <div class="mx-stat-card">
+            <div class="mx-stat-label">Current Price</div>
+            <div class="mx-stat-value" id="mx-current-price">0.00000</div>
+          </div>
+          <div class="mx-stat-card">
+            <div class="mx-stat-label">Price Change</div>
+            <div class="mx-stat-value mx-stat-value-negative" id="mx-price-change">0.00000</div>
+          </div>
+          <div class="mx-stat-card">
+            <div class="mx-stat-label">Ticks Analyzed</div>
+            <div class="mx-stat-value" id="mx-ticks-analyzed">0</div>
+          </div>
+        </div>
+
+        <div class="mx-panel-row mx-panel-row-2col">
+          <div class="mx-card">
+            <div class="mx-card-title">
+              Digit Threshold Analysis (Threshold: <span id="mx-threshold-label">5</span>)
+            </div>
+
+            <div class="mx-bar-block">
+              <div class="mx-bar-header">
+                <span>Above <span id="mx-above-label">5</span></span>
+                <span id="mx-above-percent">0.0%</span>
+              </div>
+              <div class="mx-bar-track">
+                <div class="mx-bar-fill mx-bar-fill-above" id="mx-above-bar"></div>
+              </div>
+              <div class="mx-bar-subtext">
+                <span id="mx-above-count">0 digits</span>
+              </div>
+            </div>
+
+            <div class="mx-bar-block">
+              <div class="mx-bar-header">
+                <span>Below <span id="mx-below-label">5</span></span>
+                <span id="mx-below-percent">0.0%</span>
+              </div>
+              <div class="mx-bar-track">
+                <div class="mx-bar-fill mx-bar-fill-below" id="mx-below-bar"></div>
+              </div>
+              <div class="mx-bar-subtext">
+                <span id="mx-below-count">0 digits</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mx-card mx-card-prediction">
+            <div class="mx-card-title">Over/Under Prediction</div>
+            <div class="mx-pred-main">
+              <div class="mx-pred-label">Prediction</div>
+              <div class="mx-pred-value" id="mx-prediction-text">—</div>
+            </div>
+            <div class="mx-pred-main">
+              <div class="mx-pred-label">Confidence</div>
+              <div class="mx-pred-value" id="mx-confidence-text">0%</div>
+            </div>
+            <div class="mx-card-subtitle">Analysis</div>
+            <p class="mx-card-body" id="mx-analysis-text">
+              Waiting for enough ticks to start analysis…
+            </p>
+
+            <div class="mx-rules-box">
+              <strong>Deriv Rules:</strong>
+              <div>OVER <span id="mx-th-over-label">5</span> wins with digits <span id="mx-th-over-digits">6, 7, 8, 9</span></div>
+              <div>UNDER <span id="mx-th-under-label">5</span> wins with digits <span id="mx-th-under-digits">0, 1, 2, 3, 4</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mx-card mx-card-summary">
+          <div class="mx-card-summary-header">
+            <div>
+              <div class="mx-summary-label">Mickey X Strategy Prediction</div>
+              <div class="mx-summary-main" id="mx-summary-prediction">UNDER 5</div>
+            </div>
+            <div class="mx-summary-confidence">
+              <div class="mx-summary-label">Confidence</div>
+              <div class="mx-summary-main" id="mx-summary-confidence">0%</div>
+            </div>
+          </div>
+          <div class="mx-analysis-row">
+            <span class="mx-analysis-badge">📊 Analysis</span>
+            <span id="mx-summary-analysis">Waiting for data…</span>
+          </div>
+        </div>
+
+        <div class="mx-card">
+          <div class="mx-card-title">
+            Digit Distribution (Last <span id="mx-window-size-label">20</span> Ticks)
+          </div>
+          <div class="mx-digit-row" id="mx-digit-distribution-row">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <div class="mx-card">
+          <div class="mx-card-title">Live Count Stream</div>
+          <div class="mx-digit-row" id="mx-live-count-row">
+            <!-- filled by JS -->
+          </div>
+          <div class="mx-card-footer">
+            Based on <span id="mx-live-ticks-count">0</span> ticks • Last Digit:
+            <span id="mx-last-digit-display">–</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- M DIGIT -->
+    <section id="panel-mdigit" class="panel">
+      <div class="card"><h2 style="margin:0 0 4px">M Digit — Trade</h2></div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Select Index</label>
+            <select id="md-index">
+              <option value="R_10">R 10</option>
+              <option value="R_25">R 25</option>
+              <option value="R_50">R 50</option>
+              <option value="R_75">R 75</option>
+              <option value="R_100" selected>R 100</option>
+            </select>
+          </div>
+          <div>
+            <label>Trade Type</label>
+            <select id="md-type">
+              <option value="MATCHES">MATCHES</option>
+              <option value="DIFFERS">DIFFERS</option>
+            </select>
+          </div>
+          <div>
+            <label>Duration (ticks)</label>
+            <select id="md-duration">
+              <option>1</option>
+              <option selected>2</option>
+              <option>3</option>
+            </select>
+          </div>
+          <div>
+            <label>Stake (USD)</label>
+            <input id="md-stake" type="number" value="1" min="0.35" step="0.01"/>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label>Select Digit (0–9)</label>
+            <div class="grid10" id="md-digits"></div>
+          </div>
+          <div>
+            <label>Auto Trade</label>
+            <select id="md-auto-mode">
+              <option value="off" selected>Off</option>
+              <option value="top">Use Top Predicted (for MATCHES)</option>
+              <option value="bottom">Use Lowest Predicted (for DIFFERS)</option>
+              <option value="smart">Smart (Matches→Top, Differs→Lowest)</option>
+            </select>
+            <div style="margin-top:12px" class="right">
+              <button class="btn good" id="md-place">Place Manual Trade</button>
+              <button class="btn" id="btn-reset">Reset Session</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAST PRED -->
+    <section id="panel-lastpred" class="panel">
+      <div class="card">
+        <h2 style="margin:0 0 6px">Last Digit Prediction</h2>
+        <small class="muted">Weighted rolling frequency (decay) for higher accuracy</small>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Predicted Distribution (click to select a digit)</label>
+            <div class="grid10" id="pred-digits"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="panel-history" class="panel">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <h2 style="margin:0 0 6px">Trade History</h2>
+          <button class="btn bad" id="btn-clear-history" title="Clear only the on-screen history">Clear</button>
+        </div>
+        <div id="history" class="history"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- floating ornaments -->
+<div class="xmas-ornament xmas-gift"></div>
+<div class="xmas-ornament xmas-star"></div>
+<div class="xmas-ornament xmas-confetti"></div>
+
+<!-- External scripts (unchanged) -->
+<script src="v8_1_patch.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/parity_smart.js"></script>
+
+<script>
+/* ==== JS logic – unchanged from your version, plus scroll + glow tweak ==== */
+(function(){
+  const APP_ID = '1089';
+  const ENDPOINTS = [
+    'wss://ws.derivws.com/websockets/v3?app_id='+APP_ID,
+    'wss://ws.deriv.com/websockets/v3?app_id='+APP_ID
+  ];
+
+  const SIGNAL_THRESHOLD = 70;
+  const AUTO_INTERVAL_MS = 8000;
+  const COOLDOWN_MS = 10000;
+
+  const mxConfig = {
+    baseThreshold: 5,
+    windowSize: 20,
+    intelligent: false,
+    autoThreshold: 85,
+    stableRequired: 5
+  };
+
+  let mxPrevPrice = null;
+  let mxLastSignal = null;
+  let mxStableKey = null;
+  let mxStableCount = 0;
+
+  const state = {
+    ws:null,
+    endpointIndex:0,
+    authorized:false,
+    token:localStorage.getItem('deriv_token')||'',
+    currency:'USD',
+    balance:0,
+    sessionPL:0,
+    wins:0,
+    losses:0,
+    tickHistory:[],
+    maxTicks:400,
+    price:'-',
+    streak:0,
+    lastDigit:null,
+    par:{index:'R_100', type:'AUTO', duration:2, stake:1, auto:false, timer:null},
+    md:{index:'R_100', type:'MATCHES', duration:2, stake:1, selected:0, auto:'off', timer:null},
+    mx:{index:'R_100', duration:2, stake:1, auto:false, timer:null}
+  };
+
+  const el = id => document.getElementById(id);
+  const setText = (id,val)=>{
+    const e=el(id);
+    if(e) e.textContent = val;
+  };
+  const setInfo = (msg)=>{
+    const p=el('pill-msg');
+    if(!p) return;
+    p.textContent=msg;
+    p.style.display = msg? 'inline-block' : 'none';
+  };
+
+  if(state.token){
+    const t=el('inp-token');
+    if(t) t.value = state.token;
+  }
+
+  function lastDigitOf(price){
+    const s = String(price);
+    const flat = s.includes('.') ? s.replace('.', '') : s;
+    const ch = flat.charAt(flat.length - 1);
+    return (ch >= '0' && ch <= '9') ? (ch.charCodeAt(0) - 48) : 0;
+  }
+
+  function buildDigits(rootId, click, readonly=false){
+    const root=el(rootId);
+    if(!root) return;
+    root.innerHTML='';
+    for(let d=0; d<=9; d++){
+      const div=document.createElement('div');
+      div.className='digit';
+      div.dataset.d=d;
+      div.innerHTML = `
+        <div style="font-size:18px;font-weight:800">${d}</div>
+        <div class="muted" style="margin-top:6px;font-size:12px">0.0%</div>
+      `;
+      if(!readonly) div.onclick=()=>click(d);
+      root.appendChild(div);
+    }
+  }
+
+  buildDigits('par-digits', ()=>{}, true);
+  buildDigits('md-digits', d=>{
+    state.md.selected=d;
+    markActive('md-digits', d);
+  });
+  buildDigits('pred-digits', d=>{
+    state.md.selected=d;
+    markActive('md-digits', d);
+    markActive('pred-digits', d);
+  }, true);
+
+  function markActive(rootId, sel){
+    const root = el(rootId);
+    if(!root) return;
+    [...root.children].forEach(ch=>ch.classList.toggle('active', +ch.dataset.d===sel));
+  }
+
+  function showPanel(key){
+    ['parity','millix','mdigit','lastpred','history'].forEach(k=>{
+      const p = el('panel-'+k);
+      if(p) p.classList.toggle('active',k===key);
+      const n = el('nav-'+k);
+      if(n) n.classList.toggle('active',k===key);
+    });
+  }
+
+  el('nav-parity').onclick = ()=>showPanel('parity');
+  el('nav-millix').onclick = ()=>showPanel('millix');
+  el('nav-mdigit').onclick = ()=>showPanel('mdigit');
+  el('nav-lastpred').onclick = ()=>showPanel('lastpred');
+  el('nav-history').onclick = ()=>showPanel('history');
+
+  function updateKPI(){
+    setText('kpi-ticks', state.tickHistory.length);
+    setText('kpi-last', state.lastDigit ?? '-');
+    setText('kpi-streak', state.streak);
+    setText('kpi-price', state.price);
+    if(typeof state.balance === 'number') setText('kpi-balance', state.balance.toFixed(2));
+    setText('kpi-currency', state.currency||'');
+    setText('kpi-pl', state.sessionPL.toFixed(2));
+    const tot = state.wins+state.losses;
+    setText('kpi-winrate', tot? Math.round((state.wins/tot)*100)+'%':'0%');
+    setText('kpi-wins', state.wins);
+    setText('kpi-losses', state.losses);
+  }
+
+  function mxInitDigitWidgets(){
+    if(!el('mx-threshold-display')) return;
+    setText('mx-window-size-label', mxConfig.windowSize);
+
+    const distRow = el('mx-digit-distribution-row');
+    const liveRow = el('mx-live-count-row');
+    if(distRow && liveRow && distRow.children.length === 0){
+      for(let d=0; d<=9; d++){
+        const box1 = document.createElement('div');
+        box1.className = 'mx-digit-box';
+        box1.innerHTML = `
+          <div class="mx-digit-main">${d}</div>
+          <div class="mx-digit-percent" id="mx-dist-pct-${d}">0.0%</div>
+        `;
+        distRow.appendChild(box1);
+
+        const box2 = document.createElement('div');
+        box2.className = 'mx-digit-box';
+        box2.id = `mx-live-box-${d}`;
+        box2.innerHTML = `
+          <div class="mx-digit-main" id="mx-live-count-${d}">0.0%</div>
+          <div class="mx-digit-percent">${d}</div>
+        `;
+        liveRow.appendChild(box2);
+      }
+    }
+
+    mxUpdateAnalysisFromState();
+  }
+
+  function mxEvalThreshold(counts, n, threshold){
+    const above = counts.slice(threshold+1).reduce((a,b)=>a+b,0);
+    const below = counts.slice(0,threshold).reduce((a,b)=>a+b,0);
+    const abovePct = n ? (above/n)*100 : 0;
+    const belowPct = n ? (below/n)*100 : 0;
+    const dominance = Math.abs(abovePct - belowPct);
+
+    let direction, confidence, text;
+    if(dominance < 5){
+      direction = 'NEUTRAL';
+      confidence = 50;
+      text = `No clear bias between digits above and below ${threshold} (${abovePct.toFixed(1)}% vs ${belowPct.toFixed(1)}%).`;
+    }else if(abovePct > belowPct){
+      direction = 'OVER';
+      confidence = abovePct;
+      if(dominance < 12){
+        text = `Slight bias towards digits above ${threshold} (${abovePct.toFixed(1)}%).`;
+      }else if(dominance < 25){
+        text = `Moderate bias towards digits above ${threshold} (${abovePct.toFixed(1)}%).`;
+      }else{
+        text = `Strong bias towards digits above ${threshold} (${abovePct.toFixed(1)}%).`;
+      }
+    }else{
+      direction = 'UNDER';
+      confidence = belowPct;
+      if(dominance < 12){
+        text = `Slight bias towards digits below ${threshold} (${belowPct.toFixed(1)}%).`;
+      }else if(dominance < 25){
+        text = `Moderate bias towards digits below ${threshold} (${belowPct.toFixed(1)}%).`;
+      }else{
+        text = `Strong bias towards digits below ${threshold} (${belowPct.toFixed(1)}%).`;
+      }
+    }
+    return {threshold, above, below, abovePct, belowPct, direction, confidence, text};
+  }
+
+  function mxUpdateAnalysisFromState(){
+    if(!el('mx-threshold-display')) return;
+
+    const digits = state.tickHistory.slice(-mxConfig.windowSize);
+    const n = digits.length;
+
+    setText('mx-ticks-analyzed', n);
+
+    if(typeof state.price === 'number' || !isNaN(parseFloat(state.price))){
+      const priceNum = +state.price;
+      setText('mx-current-price', priceNum.toFixed(5));
+
+      if(mxPrevPrice !== null){
+        const diff = priceNum - mxPrevPrice;
+        const pe = el('mx-price-change');
+        if(pe){
+          pe.textContent = diff.toFixed(5);
+          if(diff < 0) pe.classList.add('mx-stat-value-negative');
+          else pe.classList.remove('mx-stat-value-negative');
+        }
+      }
+      mxPrevPrice = priceNum;
+    }
+
+    setText('mx-live-ticks-count', state.tickHistory.length);
+    setText('mx-last-digit-display', state.lastDigit == null ? '–' : state.lastDigit);
+
+    if(!n){
+      setText('mx-analysis-text', 'Waiting for enough ticks to start analysis…');
+      setText('mx-last-signal-label', 'Waiting for signal…');
+      mxLastSignal = null;
+      mxStableKey = null;
+      mxStableCount = 0;
+      return;
+    }
+
+    const counts = Array(10).fill(0);
+    digits.forEach(d=>{ counts[d]++; });
+
+    let result;
+    if(mxConfig.intelligent){
+      const over0Count = counts.slice(1).reduce((a,b)=>a+b,0);
+      const over1Count = counts.slice(2).reduce((a,b)=>a+b,0);
+      const over0Pct = n ? (over0Count/n)*100 : 0;
+      const over1Pct = n ? (over1Count/n)*100 : 0;
+
+      if(over1Pct >= mxConfig.autoThreshold){
+        result = {
+          threshold: 1,
+          above: over1Count,
+          below: n - over1Count,
+          abovePct: over1Pct,
+          belowPct: 100 - over1Pct,
+          direction: 'OVER',
+          confidence: over1Pct,
+          text: `Strong bias towards digits above 1 (${over1Pct.toFixed(1)}%).`
+        };
+      }else if(over0Pct >= mxConfig.autoThreshold){
+        result = {
+          threshold: 0,
+          above: over0Count,
+          below: n - over0Count,
+          abovePct: over0Pct,
+          belowPct: 100 - over0Pct,
+          direction: 'OVER',
+          confidence: over0Pct,
+          text: `Strong bias towards digits above 0 (${over0Pct.toFixed(1)}%).`
+        };
+      }else{
+        const candidates = [0,1];
+        let best = null;
+        candidates.forEach(t=>{
+          const r = mxEvalThreshold(counts, n, t);
+          if(!best || r.confidence > best.confidence){
+            best = r;
+          }
+        });
+        result = best;
+      }
+    }else{
+      result = mxEvalThreshold(counts, n, mxConfig.baseThreshold);
+    }
+
+    const threshold = result.threshold;
+    setText('mx-threshold-display', threshold);
+    setText('mx-threshold-label', threshold);
+    setText('mx-above-label', threshold);
+    setText('mx-below-label', threshold);
+    setText('mx-analysis-count', mxConfig.windowSize);
+
+    const overDigits = [];
+    for(let d = threshold+1; d <= 9; d++) overDigits.push(d);
+    const underDigits = [];
+    for(let d = 0; d < threshold; d++) underDigits.push(d);
+
+    setText('mx-th-over-label', threshold);
+    setText('mx-th-under-label', threshold);
+    setText('mx-th-over-digits', overDigits.join(', '));
+    setText('mx-th-under-digits', underDigits.join(', '));
+
+    setText('mx-above-percent', result.abovePct.toFixed(1)+'%');
+    setText('mx-below-percent', result.belowPct.toFixed(1)+'%');
+    setText('mx-above-count', `${result.above} digits`);
+    setText('mx-below-count', `${result.below} digits`);
+
+    const ab = el('mx-above-bar');
+    if(ab) ab.style.width = result.abovePct+'%';
+    const bb = el('mx-below-bar');
+    if(bb) bb.style.width = result.belowPct+'%';
+
+    const predEl = el('mx-prediction-text');
+    if(predEl){
+      if(result.direction === 'NEUTRAL'){
+        predEl.textContent = 'NEUTRAL';
+      }else{
+        predEl.textContent = `${result.direction} ${threshold}`;
+      }
+      predEl.classList.remove('mx-pred-value-under','mx-pred-value-over');
+      if(result.direction === 'UNDER'){
+        predEl.classList.add('mx-pred-value-under');
+      }else if(result.direction === 'OVER'){
+        if(mxConfig.intelligent && result.confidence >= mxConfig.autoThreshold){
+          predEl.classList.add('mx-pred-value-under');
+        }else{
+          predEl.classList.add('mx-pred-value-over');
+        }
+      }
+    }
+
+    setText('mx-confidence-text', result.confidence.toFixed(0)+'%');
+    setText('mx-analysis-text', result.text);
+    setText('mx-summary-prediction', predEl ? predEl.textContent : '—');
+    setText('mx-summary-confidence', result.confidence.toFixed(0)+'%');
+    setText('mx-summary-analysis', result.text);
+
+    // Save latest signal
+    mxLastSignal = {
+      direction: result.direction,
+      threshold,
+      confidence: result.confidence
+    };
+
+    // Intelligent stability check
+    if(result.direction !== 'NEUTRAL' && result.confidence >= mxConfig.autoThreshold && mxConfig.intelligent){
+      const key = `${result.direction}:${threshold}`;
+      if(key === mxStableKey){
+        mxStableCount = Math.min(mxStableCount + 1, mxConfig.stableRequired);
+      }else{
+        mxStableKey = key;
+        mxStableCount = 1;
+      }
+    }else{
+      mxStableKey = null;
+      mxStableCount = 0;
+    }
+
+    if(result.direction === 'NEUTRAL'){
+      setText('mx-last-signal-label', `Signal: NEUTRAL (${result.confidence.toFixed(0)}%)`);
+    }else{
+      const stab = mxStableCount > 0 ? ` • stable ${mxStableCount}/${mxConfig.stableRequired}` : '';
+      setText('mx-last-signal-label', `Signal: ${result.direction} ${threshold} • ${result.confidence.toFixed(0)}%${stab}`);
+    }
+
+    let strongestPct = 0;
+    counts.forEach((c,d)=>{
+      const pct = n ? (c/n)*100 : 0;
+      const pctEl = el(`mx-dist-pct-${d}`);
+      if(pctEl) pctEl.textContent = pct.toFixed(1)+'%';
+      if(pct > strongestPct) strongestPct = pct;
+    });
+
+    // NEW: determine win / loss for last digit vs current signal
+    let lastOutcome = null;
+    if(state.lastDigit != null && mxLastSignal && mxLastSignal.direction !== 'NEUTRAL'){
+      if(mxLastSignal.direction === 'OVER' && state.lastDigit > mxLastSignal.threshold){
+        lastOutcome = 'win';
+      }else if(mxLastSignal.direction === 'UNDER' && state.lastDigit < mxLastSignal.threshold){
+        lastOutcome = 'win';
+      }else{
+        lastOutcome = 'lose';
+      }
+    }
+
+    counts.forEach((c,d)=>{
+      const pctAll = state.tickHistory.length ? (c/state.tickHistory.length)*100 : 0;
+      const box = el(`mx-live-box-${d}`);
+      const pctEl = el(`mx-live-count-${d}`);
+      if(pctEl) pctEl.textContent = pctAll.toFixed(1)+'%';
+
+      if(box){
+        const pctWindow = n ? (c/n)*100 : 0;
+        const isLast = d === state.lastDigit;
+
+        box.classList.toggle('mx-digit-box-strong', pctWindow === strongestPct && strongestPct>0);
+        box.classList.toggle('mx-digit-box-active', isLast);
+
+        // apply green/red glow only to last digit box
+        box.classList.remove('mx-digit-box-win','mx-digit-box-lose');
+        if(isLast && lastOutcome === 'win') box.classList.add('mx-digit-box-win');
+        if(isLast && lastOutcome === 'lose') box.classList.add('mx-digit-box-lose');
+      }
+    });
+  }
+
+  function predictDistribution(n=80, decay=0.92){
+    const c=new Array(10).fill(0);
+    let w=1,u=0;
+    for(let i=state.tickHistory.length-1;i>=0&&u<n;i--,u++){
+      c[state.tickHistory[i]]+=w;
+      w*=decay;
+    }
+    const s=c.reduce((a,b)=>a+b,0)||1;
+    return c.map(x=>x/s);
+  }
+
+  function renderPredDigits(){
+    const probs=predictDistribution();
+    ['par-digits','md-digits','pred-digits'].forEach(gridId=>{
+      const root = el(gridId);
+      if(!root) return;
+      [...root.children].forEach((ch,i)=>{
+        const m = ch.querySelector('.muted');
+        if(m) m.textContent=(probs[i]*100).toFixed(1)+'%';
+      });
+    });
+
+    const evenP = probs[0]+probs[2]+probs[4]+probs[6]+probs[8];
+    const oddP = 1-evenP;
+    const overP = probs.slice(6).reduce((a,b)=>a+b,0);
+    const underP= probs.slice(0,5).reduce((a,b)=>a+b,0);
+
+    let best = {name:'—', p:0};
+    if(evenP>best.p) best={name:'EVEN',p:evenP};
+    if(oddP>best.p) best={name:'ODD', p:oddP};
+    if(overP>best.p) best={name:'OVER',p:overP};
+    if(underP>best.p)best={name:'UNDER',p:underP};
+
+    setText('par-signal', `${best.name} ${(best.p*100).toFixed(1)}%`);
+    return {probs};
+  }
+
+  function addHistoryLog({when=new Date(), index, type, note, digit, duration, stake, result, profit}){
+    const container = el('history');
+    if(!container) return;
+    const row=document.createElement('div');
+    row.className='log';
+    row.innerHTML =
+      '<span class="pill">'+index+'</span>' +
+      '<span>'+type+'</span>' +
+      (digit!=null?('<span>Digit <b>'+digit+'</b></span>') : (note?('<span>'+note+'</span>') :'')) +
+      '<span>'+duration+'t</span>' +
+      '<span>$'+(+stake).toFixed(2)+'</span>' +
+      (result ? '<span class="status '+(result==='WIN'?'win':'lose')+'">'+result+'</span>' : '<span class="muted">LIVE</span>') +
+      (typeof profit==='number' ? '<span>'+(profit>=0?'+':'')+profit.toFixed(2)+'</span>' : '') +
+      '<span class="muted">'+when.toLocaleTimeString()+'</span>';
+    container.prepend(row);
+  }
+
+  const clearBtn = el('btn-clear-history');
+  if(clearBtn) clearBtn.onclick = ()=>{
+    const h=el('history');
+    if(h) h.innerHTML='';
+  };
+
+  function wsSend(o){
+    if(state.ws && state.ws.readyState===1){
+      state.ws.send(JSON.stringify(o));
+    }
+  }
+
+  function openTicks(symbol){
+    if(!state.authorized) return;
+    wsSend({ forget_all: 'ticks' });
+    wsSend({ ticks_history: symbol, count: 25, end: 'latest', style: 'ticks' });
+    wsSend({ ticks: symbol, subscribe: 1 });
+    setInfo('Subscribing to ' + symbol + ' …');
+    setText('dbg-ws','subscribing ' + symbol);
+  }
+
+  function pollOneTick(symbol){
+    wsSend({ ticks_history: symbol, count: 1, end: 'latest', style: 'ticks' });
+  }
+
+  let _lastTickAt = 0;
+  setInterval(()=>{
+    if(!state.authorized) return;
+    const now = Date.now();
+    if(now - _lastTickAt > 8000){
+      openTicks(state.par.index);
+      pollOneTick(state.par.index);
+    }
+  }, 4000);
+
+  function connectWS(){
+    const url = ENDPOINTS[state.endpointIndex % ENDPOINTS.length];
+    setText('kpi-endpoint', url.includes('derivws') ? 'ws.derivws.com' : 'ws.deriv.com');
+    state.ws = new WebSocket(url);
+    setText('pill-conn','Connecting…');
+    setInfo('');
+    setText('dbg-ws','opening '+state.endpointIndex);
+
+    state.ws.onopen = ()=> wsSend({authorize: state.token});
+    state.ws.onerror = ()=>{
+      try { state.ws.close(); }catch{}
+      state.endpointIndex = (state.endpointIndex+1) % ENDPOINTS.length;
+    };
+    state.ws.onclose = ()=>{
+      setTimeout(connectWS, 800);
+    };
+    state.ws.onmessage = evt => {
+      const data = JSON.parse(evt.data);
+      setText('dbg-ws', data.msg_type || 'message');
+      if(data.error){
+        setText('pill-conn','Error');
+        setInfo(data.error.code+': '+data.error.message);
+        return;
+      }
+      if(data.msg_type==='authorize'){
+        state.authorized=true;
+        setText('pill-conn','Connected ✓');
+        wsSend({balance:1, subscribe:1});
+        openTicks(state.par.index);
+        setTimeout(()=>openTicks(state.par.index), 1200);
+      }
+      if(data.msg_type==='balance'){
+        state.balance=+data.balance.balance;
+        state.currency=data.balance.currency||state.currency;
+        updateKPI();
+      }
+      if (data.msg_type === 'history' && data.history && Array.isArray(data.history.prices)) {
+        const prices = data.history.prices;
+        let prev = state.lastDigit;
+        for (let i = 0; i < prices.length; i++) {
+          const ld = lastDigitOf(prices[i]);
+          state.tickHistory.push(ld);
+          if (prev === ld) state.streak++;
+          else state.streak = 1;
+          state.lastDigit = ld;
+          prev = ld;
+          window.paritySmart?.onTick(ld);
+        }
+        if (state.tickHistory.length > state.maxTicks) {
+          state.tickHistory = state.tickHistory.slice(-state.maxTicks);
+        }
+        updateKPI();
+        renderPredDigits();
+        mxUpdateAnalysisFromState();
+      }
+      if(data.msg_type==='ticks'){
+        _lastTickAt = Date.now();
+        const quote = data.tick.quote;
+        state.price = quote;
+        const ld = lastDigitOf(quote);
+        if(state.lastDigit===ld){state.streak++;}
+        else {state.streak=1;}
+        state.lastDigit=ld;
+        state.tickHistory.push(ld);
+        if(state.tickHistory.length>state.maxTicks) state.tickHistory.shift();
+        window.paritySmart?.onTick(ld);
+        updateKPI();
+        renderPredDigits();
+        mxUpdateAnalysisFromState();
+      }
+      if(data.msg_type==='proposal'){
+        const pid=data.proposal.id;
+        wsSend({buy:pid, price:+data.proposal.ask_price});
+      }
+      if(data.msg_type==='buy'){
+        const cid=data.buy.contract_id;
+        wsSend({proposal_open_contract:1, contract_id:cid, subscribe:1});
+      }
+      if(data.msg_type==='proposal_open_contract'){
+        const poc=data.proposal_open_contract;
+        if(poc.is_sold){
+          const profit=(+poc.sell_price - +poc.buy_price);
+          const result= profit>0?'WIN':'LOSE';
+          if(result==='WIN') state.wins++;
+          else state.losses++;
+          state.sessionPL+=profit;
+          addHistoryLog({
+            index:poc.underlying,
+            type:poc.contract_type,
+            note:poc.contract_type,
+            digit:poc.barrier?Number(poc.barrier):null,
+            duration:poc.duration,
+            stake:poc.buy_price,
+            result,
+            profit
+          });
+          try { window.paritySmart?.reportResult(result==='WIN'); } catch(e){}
+          updateKPI();
+        }
+      }
+    };
+  }
+
+  function connect(){
+    const inp = el('inp-token');
+    const token = inp ? inp.value.trim() : '';
+    if(!token){
+      alert('Paste your API token');
+      return;
+    }
+    localStorage.setItem('deriv_token', token);
+    state.token=token;
+    state.endpointIndex=0;
+    connectWS();
+  }
+
+  function disconnect(){
+    if(state.ws){
+      try{state.ws.onclose=null; state.ws.close();}catch{}
+    }
+    state.ws=null;
+    state.authorized=false;
+    setText('pill-conn','Disconnected');
+  }
+
+  function sendParityTrade(kind){
+    if(!state.authorized) return alert('Connect first');
+    const m = state.par;
+    let ct = 'DIGITEVEN';
+    if(kind==='ODD') ct='DIGITODD';
+    if(kind==='OVER') ct='DIGITOVER';
+    if(kind==='UNDER') ct='DIGITUNDER';
+    wsSend({
+      proposal:1,
+      amount:+m.stake,
+      basis:'stake',
+      contract_type:ct,
+      currency:state.currency||'USD',
+      duration:+m.duration,
+      duration_unit:'t',
+      symbol:m.index,
+      barrier:(ct==='DIGITOVER'||ct==='DIGITUNDER')?'5':undefined
+    });
+    addHistoryLog({index:m.index, type:ct, note:kind, duration:m.duration, stake:m.stake});
+  }
+
+  function sendMDigitTrade(){
+    if(!state.authorized) return alert('Connect first');
+    const m = state.md;
+    const ct = (m.type==='DIFFERS')? 'DIGITDIFF':'DIGITMATCH';
+    wsSend({
+      proposal:1,
+      amount:+m.stake,
+      basis:'stake',
+      contract_type:ct,
+      currency:state.currency||'USD',
+      duration:+m.duration,
+      duration_unit:'t',
+      symbol:m.index,
+      barrier:String(m.selected)
+    });
+    addHistoryLog({index:m.index, type:ct, digit:m.selected, duration:m.duration, stake:m.stake});
+  }
+
+  function sendMickeyXTrade(){
+    if(!state.authorized) return alert('Connect first');
+    if(!mxLastSignal || mxLastSignal.direction==='NEUTRAL'){
+      alert('No clear Mickey X prediction yet.');
+      return;
+    }
+    const m = state.mx;
+    const dir = mxLastSignal.direction;
+    const barrier = mxLastSignal.threshold;
+    const ct = dir === 'OVER' ? 'DIGITOVER' : 'DIGITUNDER';
+    wsSend({
+      proposal:1,
+      amount:+m.stake,
+      basis:'stake',
+      contract_type:ct,
+      currency:state.currency||'USD',
+      duration:+m.duration,
+      duration_unit:'t',
+      symbol:m.index,
+      barrier:String(barrier)
+    });
+    addHistoryLog({
+      index:m.index,
+      type:ct,
+      note:`${dir} ${barrier} (Mickey X)`,
+      duration:m.duration,
+      stake:m.stake
+    });
+  }
+
+  function startParityAuto(){
+    if(state.par.timer) clearInterval(state.par.timer);
+    const chk = el('par-auto');
+    state.par.auto = chk && chk.checked;
+    if(!state.par.auto) return;
+
+    openTicks(state.par.index);
+
+    let lastTradeAt = 0;
+    state.par.timer = setInterval(()=>{
+      const {probs} = renderPredDigits();
+      const evenP = probs[0]+probs[2]+probs[4]+probs[6]+probs[8];
+      const oddP = 1 - evenP;
+      const overP = probs.slice(6).reduce((a,b)=>a+b,0);
+      const underP = probs.slice(0,5).reduce((a,b)=>a+b,0);
+
+      const choices = [
+        {name:'EVEN', p:evenP},
+        {name:'ODD', p:oddP},
+        {name:'OVER', p:overP},
+        {name:'UNDER', p:underP}
+      ].sort((a,b)=>b.p-a.p);
+      const best = choices[0];
+      setText('par-signal', `${best.name} ${(best.p*100).toFixed(1)}%`);
+
+      const now = Date.now();
+      if (now - lastTradeAt < COOLDOWN_MS) return;
+
+      if (state.par.type === 'AUTO') {
+        if (best.p*100 >= SIGNAL_THRESHOLD) {
+          sendParityTrade(best.name);
+          lastTradeAt = now;
+        }
+        return;
+      }
+      const target = choices.find(c => c.name === state.par.type);
+      if (target && target.p*100 >= SIGNAL_THRESHOLD) {
+        sendParityTrade(target.name);
+        lastTradeAt = now;
+      }
+    }, AUTO_INTERVAL_MS);
+  }
+
+  function stopParityAuto(){
+    if(state.par.timer){
+      clearInterval(state.par.timer);
+      state.par.timer=null;
+    }
+  }
+
+  function startMDigitAuto(){
+    if(state.md.timer) clearInterval(state.md.timer);
+    const modeSel = el('md-auto-mode');
+    const mode = modeSel ? modeSel.value : 'off';
+    state.md.auto=mode;
+    if(mode==='off') return;
+
+    state.md.timer = setInterval(()=>{
+      const {probs}=renderPredDigits();
+      let pick = state.md.selected;
+
+      if(mode==='top' || (mode==='smart' && state.md.type==='MATCHES')){
+        let best=0, idx=0;
+        for(let i=0;i<10;i++){
+          if(probs[i]>best){
+            best=probs[i];
+            idx=i;
+          }
+        }
+        pick=idx;
+      }
+      if(mode==='bottom' || (mode==='smart' && state.md.type==='DIFFERS')){
+        let best=999, idx=0;
+        for(let i=0;i<10;i++){
+          if(probs[i]<best){
+            best=probs[i];
+            idx=i;
+          }
+        }
+        pick=idx;
+      }
+      state.md.selected=pick;
+      markActive('md-digits', pick);
+      sendMDigitTrade();
+    }, 20000);
+  }
+
+  function stopMDigitAuto(){
+    if(state.md.timer){
+      clearInterval(state.md.timer);
+      state.md.timer=null;
+    }
+  }
+
+  function startMickeyXAuto(){
+    if(state.mx.timer) clearInterval(state.mx.timer);
+    const chk = el('mx-auto-toggle');
+    state.mx.auto = chk && chk.checked;
+    if(!state.mx.auto) return;
+
+    const MX_CHECK_MS = 4000;
+    const MX_COOLDOWN_MS = 20000;
+    let lastTradeAt = 0;
+
+    state.mx.timer = setInterval(()=>{
+      if(!mxLastSignal) return;
+      if(!mxConfig.intelligent) return;
+      if(mxLastSignal.direction === 'NEUTRAL') return;
+      if(mxLastSignal.confidence < mxConfig.autoThreshold) return;
+      if(mxStableCount < mxConfig.stableRequired) return;
+
+      const now = Date.now();
+      if(now - lastTradeAt < MX_COOLDOWN_MS) return;
+
+      sendMickeyXTrade();
+      lastTradeAt = now;
+    }, MX_CHECK_MS);
+  }
+
+  function stopMickeyXAuto(){
+    if(state.mx.timer){
+      clearInterval(state.mx.timer);
+      state.mx.timer=null;
+    }
+  }
+
+  const btnConnect = el('btn-connect');
+  if(btnConnect) btnConnect.onclick = connect;
+
+  const btnDisc = el('btn-disconnect');
+  if(btnDisc) btnDisc.onclick = ()=>{
+    stopParityAuto();
+    stopMDigitAuto();
+    stopMickeyXAuto();
+    disconnect();
+  };
+
+  const parIndex = el('par-index');
+  if(parIndex) parIndex.onchange = e=>{
+    state.par.index=e.target.value;
+    openTicks(state.par.index);
+  };
+  const parType = el('par-type');
+  if(parType) parType.onchange = e=> state.par.type=e.target.value;
+  const parDur = el('par-duration');
+  if(parDur) parDur.onchange = e=> state.par.duration=+e.target.value;
+  const parStake = el('par-stake');
+  if(parStake) parStake.oninput = e=> state.par.stake=+e.target.value;
+  const parPlace = el('par-place');
+  if(parPlace) parPlace.onclick = ()=>{
+    if(state.par.type==='AUTO'){
+      const {probs}=renderPredDigits();
+      const evenP = probs[0]+probs[2]+probs[4]+probs[6]+probs[8];
+      const oddP = 1 - evenP;
+      const overP = probs.slice(6).reduce((a,b)=>a+b,0);
+      const underP = probs.slice(0,5).reduce((a,b)=>a+b,0);
+      const best = [
+        {name:'EVEN',p:evenP},
+        {name:'ODD',p:oddP},
+        {name:'OVER',p:overP},
+        {name:'UNDER',p:underP}
+      ].sort((a,b)=>b.p-a.p)[0];
+      sendParityTrade(best.name);
+    }else{
+      sendParityTrade(state.par.type);
+    }
+  };
+  const parAutoChk = el('par-auto');
+  if(parAutoChk) parAutoChk.onchange = ()=> startParityAuto();
+
+  const mdIndex = el('md-index');
+  if(mdIndex) mdIndex.onchange = e=>{
+    state.md.index=e.target.value;
+    openTicks(state.md.index);
+  };
+  const mdType = el('md-type');
+  if(mdType) mdType.onchange = e=> state.md.type=e.target.value;
+  const mdDur = el('md-duration');
+  if(mdDur) mdDur.onchange = e=> state.md.duration=+e.target.value;
+  const mdStake = el('md-stake');
+  if(mdStake) mdStake.oninput = e=> state.md.stake=+e.target.value;
+  const mdPlace = el('md-place');
+  if(mdPlace) mdPlace.onclick = sendMDigitTrade;
+  const mdAutoSel = el('md-auto-mode');
+  if(mdAutoSel) mdAutoSel.onchange = ()=> startMDigitAuto();
+
+  const btnReset = el('btn-reset');
+  if(btnReset) btnReset.onclick = ()=>{
+    state.tickHistory=[];
+    state.streak=0;
+    state.sessionPL=0;
+    state.wins=0;
+    state.losses=0;
+    updateKPI();
+    renderPredDigits();
+    mxUpdateAnalysisFromState();
+  };
+
+  const mxIndex = el('mx-index');
+  if(mxIndex) mxIndex.onchange = e=> state.mx.index=e.target.value;
+  const mxDur = el('mx-duration');
+  if(mxDur) mxDur.onchange = e=> state.mx.duration=+e.target.value;
+  const mxStake = el('mx-stake');
+  if(mxStake) mxStake.oninput = e=> state.mx.stake=+e.target.value;
+  const mxPlace = el('mx-place');
+  if(mxPlace) mxPlace.onclick = sendMickeyXTrade;
+  const mxAutoToggle = el('mx-auto-toggle');
+  if(mxAutoToggle) mxAutoToggle.onchange = ()=> startMickeyXAuto();
+  const mxIntBtn = el('mx-intelligent-barrier-toggle');
+  if(mxIntBtn) mxIntBtn.onclick = ()=>{
+    mxConfig.intelligent = !mxConfig.intelligent;
+    mxIntBtn.classList.toggle('active', mxConfig.intelligent);
+    mxStableKey = null;
+    mxStableCount = 0;
+    mxUpdateAnalysisFromState();
+  };
+
+  renderPredDigits();
+  updateKPI();
+  mxInitDigitWidgets();
+})();
+</script>
+</body>
+</html>

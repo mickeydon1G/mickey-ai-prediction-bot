@@ -1,0 +1,16 @@
+[build]
+  publish = "."
+
+# 1) Allow members first
+[[redirects]]
+  from = "/app/*"
+  to = "/app/:splat"
+  status = 200
+  conditions = { Role = ["member"] }
+
+# 2) Everyone else gets sent to the login (401)
+[[redirects]]
+  from = "/app/*"
+  to = "/"
+  status = 401
+  force = true
